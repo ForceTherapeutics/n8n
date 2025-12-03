@@ -30,6 +30,8 @@ export interface ChatOptions {
 	>;
 	theme?: {};
 	messageComponents?: Record<string, Component>;
+	messageCommands?: Record<string, Function>;
+	messageParser?: (message: string) => string;
 	disabled?: Ref<boolean>;
 	allowFileUploads?: Ref<boolean> | boolean;
 	allowedFilesMimeTypes?: Ref<string> | string;

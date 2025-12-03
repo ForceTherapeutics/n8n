@@ -4,7 +4,7 @@ import { onMounted } from 'vue';
 import { createChat } from '@n8n/chat/index';
 import type { ChatOptions } from '@n8n/chat/types';
 
-const webhookUrl = 'http://localhost:5678/webhook/ad712f8b-3546-4d08-b049-e0d035334a4c/chat';
+const webhookUrl = 'http://192.168.1.175:5678/webhook/fb89a8dc-075f-4de6-8c08-553c15a5f52e/chat';
 
 const meta = {
 	title: 'Chat',
@@ -43,6 +43,26 @@ export const Windowed: Story = {
 		mode: 'window',
 		enableStreaming: false,
 		loadPreviousSession: false,
+		messageCommands: {
+			livechat: (args) => {
+				window.alert(args.message);
+			},
+		},
+		messageParser: (text: string) => {
+			return text.replace(/\[\[resource_ids:\s*([0-9,\s]+)\s*\]\]/g, (_, ids: string) => {
+				// Split the IDs, trim whitespace, remove empties
+				const idList = ids
+					.split(',')
+					.map((id: string) => id.trim())
+					.filter(Boolean);
+
+				// Convert each ID to a Markdown link
+				const links = idList.map((id) => `[🔗](/resource/${id})`);
+
+				// Join links with a space (change to ", " if preferred)
+				return links.join(' ');
+			});
+		},
 	} satisfies Partial<ChatOptions>,
 };
 

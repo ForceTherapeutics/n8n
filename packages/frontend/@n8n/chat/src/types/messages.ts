@@ -11,9 +11,17 @@ export interface ChatMessageText extends ChatMessageBase {
 	text: string;
 }
 
+export interface ChatMessageCommand {
+	name: string;
+	text?: string;
+	command?: string;
+	args?: any;
+}
+
 interface ChatMessageBase {
 	id: string;
 	transparent?: boolean;
 	sender: 'user' | 'bot';
 	files?: File[];
+	commands?: ChatMessageCommand[];
 }

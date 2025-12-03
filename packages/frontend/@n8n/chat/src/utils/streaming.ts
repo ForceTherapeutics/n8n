@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import type { ChatMessage, ChatMessageText } from '@n8n/chat/types';
+import type { ChatMessage, ChatMessageCommand, ChatMessageText } from '@n8n/chat/types';
 
 export interface NodeRunData {
 	content: string;
@@ -116,6 +116,14 @@ export function createBotMessage(id?: string): ChatMessageText {
 		type: 'text',
 		text: '',
 		sender: 'bot',
+	};
+}
+
+export function ChatMessageCommand(name: string, command: string, args: any): ChatMessageCommand {
+	return {
+		name,
+		command,
+		args,
 	};
 }
 

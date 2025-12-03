@@ -9,8 +9,13 @@ import type {
 	ChatOptions,
 	ChatMessageText,
 	SendMessageResponse,
+	ChatMessageComponent,
 } from '@n8n/chat/types';
-import { StreamingMessageManager, createBotMessage } from '@n8n/chat/utils/streaming';
+import {
+	ChatMessageCommand,
+	StreamingMessageManager,
+	createBotMessage,
+} from '@n8n/chat/utils/streaming';
 import {
 	handleStreamingChunk,
 	handleNodeStart,
@@ -39,17 +44,7 @@ function createUserMessage(text: string, files: File[] = []): ChatMessage {
  * @returns The extracted text message or stringified response
  */
 function processMessageResponse(response: SendMessageResponse): string {
-	let textMessage = response.output ?? response.text ?? response.message ?? '';
-
-	if (textMessage === '' && Object.keys(response).length > 0) {
-		try {
-			textMessage = JSON.stringify(response, null, 2);
-		} catch (e) {
-			// Failed to stringify the object so fallback to empty string
-		}
-	}
-
-	return textMessage;
+	return response.output ?? response.text ?? response.message ?? '';
 }
 
 interface EmptyStreamConfig {
@@ -164,9 +159,10 @@ interface NonStreamingMessageConfig {
  * @param config - Configuration object for non-streaming message handling
  * @returns The API response or a bot message
  */
-async function handleNonStreamingMessage(
-	config: NonStreamingMessageConfig,
-): Promise<{ response?: SendMessageResponse; botMessage?: ChatMessageText }> {
+async function handleNonStreamingMessage(config: NonStreamingMessageConfig): Promise<{
+	response?: SendMessageResponse;
+	botMessage?: ChatMessageText | ChatMessageComponent;
+}> {
 	const { text, files, sessionId, options } = config;
 
 	const sendMessageResponse = await api.sendMessage(text, files, sessionId, options);
@@ -175,8 +171,23 @@ async function handleNonStreamingMessage(
 		return { response: sendMessageResponse };
 	}
 
-	const receivedMessage = createBotMessage();
-	receivedMessage.text = processMessageResponse(sendMessageResponse);
+	let receivedMessage = null;
+	if (typeof sendMessageResponse.output === 'object') {
+		receivedMessage = createBotMessage();
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+		receivedMessage.text = sendMessageResponse.output.content ?? '';
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+		const commands = sendMessageResponse.output.commands ?? [];
+		receivedMessage.commands = commands.map(
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			(command: { name: string; command: string; args: any }) => {
+				return ChatMessageCommand(command.name, command.command, command.args);
+			},
+		);
+	} else {
+		receivedMessage = createBotMessage();
+		receivedMessage.text = processMessageResponse(sendMessageResponse);
+	}
 	return { botMessage: receivedMessage };
 }
 

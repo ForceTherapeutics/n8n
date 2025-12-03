@@ -11,6 +11,7 @@ import markdownLink from 'markdown-it-link-attributes';
 import { computed, ref, toRefs, onMounted } from 'vue';
 import VueMarkdown from 'vue-markdown-render';
 
+import Button from '@n8n/chat/components/Button.vue';
 import { useOptions } from '@n8n/chat/composables';
 import type { ChatMessage, ChatMessageText } from '@n8n/chat/types';
 
@@ -37,7 +38,8 @@ const messageContainer = ref<HTMLElement | null>(null);
 const fileSources = ref<Record<string, string>>({});
 
 const messageText = computed(() => {
-	return (message.value as ChatMessageText).text || '&lt;Empty response&gt;';
+	const output = (message.value as ChatMessageText).text || '&lt;Empty response&gt;';
+	return options.messageParser ? options.messageParser(output) : output;
 });
 
 const classes = computed(() => {
@@ -78,7 +80,7 @@ const markdownOptions = {
 };
 
 const messageComponents = { ...(options?.messageComponents ?? {}) };
-
+const messageCommands = { ...(options?.messageCommands ?? {}) };
 defineExpose({ scrollToView });
 
 const readFileAsDataURL = async (file: File): Promise<string> =>
@@ -119,6 +121,27 @@ onMounted(async () => {
 				:options="markdownOptions"
 				:plugins="[linksNewTabPlugin]"
 			/>
+			<div v-if="(message.commands ?? []).length > 0" class="chat-message-commands">
+				<div
+					v-for="command in message.commands ?? []"
+					:key="command.name"
+					class="chat-message-command"
+				>
+					<Button
+						style="
+							margin-top: 10px;
+							padding: 4px 6px;
+							font-size: 14px;
+							background-color: #fbf9fa;
+							color: #4a5565;
+							border: 1px solid #ebe6e7;
+						"
+						@click="messageCommands[command.command](command.args)"
+					>
+						{{ command.name }}
+					</Button>
+				</div>
+			</div>
 			<div v-if="(message.files ?? []).length > 0" class="chat-message-files">
 				<div v-for="file in message.files ?? []" :key="file.name" class="chat-message-file">
 					<ChatFile :file="file" :is-removable="false" :is-previewable="true" />
@@ -137,6 +160,12 @@ onMounted(async () => {
 	padding: var(--chat--message--padding);
 	border-radius: var(--chat--message--border-radius);
 	scroll-margin: 3rem;
+
+	.chat-message-commands {
+		display: flex;
+		gap: 0 1rem;
+		flex-wrap: wrap;
+	}
 
 	.chat-message-actions {
 		position: absolute;
